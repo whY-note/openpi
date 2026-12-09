@@ -277,3 +277,9 @@ class Pi0(_model.BaseModel):
 
         x_0, _ = jax.lax.while_loop(cond, step, (noise, 1.0))
         return x_0
+
+    def sample_actions_rtc(self, rng, observation, **kwargs):
+        """Bound entry point for inference-only RTC (Pi0 and Pi05, JAX)."""
+        from openpi.models.pi0_rtc import sample_actions_rtc  # noqa: PLC0415
+
+        return sample_actions_rtc(self, rng, observation, **kwargs)

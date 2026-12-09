@@ -1,4 +1,4 @@
-"""Serve pi05_b3_stack_blocks with MRUI's state/images/prompt request format."""
+"""Serve pi05_b3_pour_tea_eef with MRUI's state/images/prompt request format."""
 
 import dataclasses
 import logging
@@ -18,6 +18,8 @@ class Args:
     checkpoint_dir: str
     # Port for the MRUI WebSocket client.
     port: int = 8000
+    # Enable inference-time RTC guidance (JAX Pi0/Pi05 only).
+    enable_rtc: bool = False
 
 
 def create_policy(args: Args) -> _policy.Policy:
@@ -37,10 +39,11 @@ def create_policy(args: Args) -> _policy.Policy:
         ]
     )
     return _policy_config.create_trained_policy(
-        # _config.get_config("pi05_b3_stack_blocks_eef"),
-        _config.get_config("pi05_b3_pour_tea_eef"),
+        _config.get_config("pi05_b3_stack_blocks_eef"),
+        # _config.get_config("pi05_b3_pour_tea_eef"),
         args.checkpoint_dir,
         repack_transforms=repack,
+        enable_rtc=args.enable_rtc,
     )
 
 

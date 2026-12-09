@@ -7,6 +7,7 @@ import jax.numpy as jnp
 
 import openpi.models.model as _model
 import openpi.policies.policy as _policy
+import openpi.policies.policy_rtc as _policy_rtc
 import openpi.shared.download as download
 from openpi.training import checkpoints as _checkpoints
 from openpi.training import config as _config
@@ -22,10 +23,12 @@ def create_trained_policy(
     default_prompt: str | None = None,
     norm_stats: dict[str, transforms.NormStats] | None = None,
     pytorch_device: str | None = None,
+    enable_rtc: bool = False,
 ) -> _policy.Policy:
     """Create a policy from a trained checkpoint.
 
     Args:
+        enable_rtc: Enable inference-time guidance for JAX Pi0/Pi05 only.
         train_config: The training config to use to create the model.
         checkpoint_dir: The directory to load the model from.
         repack_transforms: Optional transforms that will be applied before any other transforms.
@@ -42,12 +45,16 @@ def create_trained_policy(
         The function automatically detects whether the model is PyTorch-based by checking for the
         presence of "model.safensors" in the checkpoint directory.
     """
+    if enable_rtc and train_config.model.model_type not in (_model.ModelType.PI0, _model.ModelType.PI05):
+        raise ValueError("RTC supports JAX Pi0/Pi05 only; Pi0FAST is unsupported.")
     repack_transforms = repack_transforms or transforms.Group()
     checkpoint_dir = download.maybe_download(str(checkpoint_dir))
 
     # Check if this is a PyTorch model by looking for model.safetensors
     weight_path = os.path.join(checkpoint_dir, "model.safetensors")
     is_pytorch = os.path.exists(weight_path)
+    if enable_rtc and is_pytorch:
+        raise ValueError("RTC does not support PyTorch checkpoints; use JAX Pi0/Pi05.")
 
     logging.info("Loading model...")
     if is_pytorch:
@@ -66,16 +73,28 @@ def create_trained_policy(
     # Determine the device to use for PyTorch models
     if is_pytorch and pytorch_device is None:
         try:
-            import torch
+            import torch  # noqa: PLC0415
 
             pytorch_device = "cuda" if torch.cuda.is_available() else "cpu"
         except ImportError:
             pytorch_device = "cpu"
 
-    return _policy.Policy(
+    policy_type = _policy.Policy
+    rtc_kwargs = {}
+    if enable_rtc:
+        if "actions" not in norm_stats:
+            raise ValueError("RTC requires action normalization statistics to identify the external action width.")
+        policy_type = _policy_rtc.RTCPolicy
+        rtc_kwargs = {
+            "repack_transforms": list(repack_transforms.inputs),
+            "action_dim": int(norm_stats["actions"].mean.shape[-1]),
+        }
+
+    return policy_type(
         model,
+        **rtc_kwargs,
         transforms=[
-            *repack_transforms.inputs,
+            *(repack_transforms.inputs if not enable_rtc else []),
             transforms.InjectDefaultPrompt(default_prompt),
             *data_config.data_transforms.inputs,
             transforms.Normalize(norm_stats, use_quantiles=data_config.use_quantile_norm),

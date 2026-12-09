@@ -48,6 +48,8 @@ class Args:
 
     # Port to serve the policy on.
     port: int = 8000
+    # Enable inference-time RTC guidance (JAX Pi0/Pi05 only).
+    enable_rtc: bool = False
     # Record the policy's behavior for debugging.
     record: bool = False
 
@@ -76,11 +78,13 @@ DEFAULT_CHECKPOINT: dict[EnvMode, Checkpoint] = {
 }
 
 
-def create_default_policy(env: EnvMode, *, default_prompt: str | None = None) -> _policy.Policy:
+def create_default_policy(
+    env: EnvMode, *, default_prompt: str | None = None, enable_rtc: bool = False
+) -> _policy.Policy:
     """Create a default policy for the given environment."""
     if checkpoint := DEFAULT_CHECKPOINT.get(env):
         return _policy_config.create_trained_policy(
-            _config.get_config(checkpoint.config), checkpoint.dir, default_prompt=default_prompt
+            _config.get_config(checkpoint.config), checkpoint.dir, default_prompt=default_prompt, enable_rtc=enable_rtc
         )
     raise ValueError(f"Unsupported environment mode: {env}")
 
@@ -90,10 +94,13 @@ def create_policy(args: Args) -> _policy.Policy:
     match args.policy:
         case Checkpoint():
             return _policy_config.create_trained_policy(
-                _config.get_config(args.policy.config), args.policy.dir, default_prompt=args.default_prompt
+                _config.get_config(args.policy.config),
+                args.policy.dir,
+                default_prompt=args.default_prompt,
+                enable_rtc=args.enable_rtc,
             )
         case Default():
-            return create_default_policy(args.env, default_prompt=args.default_prompt)
+            return create_default_policy(args.env, default_prompt=args.default_prompt, enable_rtc=args.enable_rtc)
 
 
 def main(args: Args) -> None:
