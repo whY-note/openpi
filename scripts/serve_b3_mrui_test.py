@@ -20,8 +20,8 @@ class MruiB3ServingTest(unittest.TestCase):
         serving = importlib.import_module("scripts.serve_b3_mrui")
 
         def load_without_weights(train_config, checkpoint_dir, *, repack_transforms):
-            assert train_config.name == "pi05_b3_stack_blocks"
-            assert train_config.model.action_horizon == 16
+            assert train_config.name == "pi05_b3_pour_tea_v2_eef"
+            assert train_config.model.action_horizon == 50
             assert checkpoint_dir == "/offline/checkpoint"
             return transforms.compose([*repack_transforms.inputs, B3Inputs()])
 
