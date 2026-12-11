@@ -7,10 +7,10 @@ only for a JAX Pi0 or Pi05 checkpoint; PyTorch and Pi0FAST are rejected.
 ```bash
 uv run scripts/serve_b3_mrui.py --checkpoint-dir /path/to/checkpoint --enable-rtc
 # Generic server:
-uv run scripts/serve_policy.py --enable-rtc policy:checkpoint --policy.config pi05_b3_pour_tea_eef --policy.dir /path/to/checkpoint
+uv run scripts/serve_policy.py --enable-rtc policy:checkpoint --policy.config pi05_b3_pour_tea_v2_eef --policy.dir /path/to/checkpoint
 ```
 
-The B3 entry point retains `pi05_b3_pour_tea_eef`, its trained 50-step horizon,
+The B3 entry point uses `pi05_b3_pour_tea_v2_eef`, its trained 50-step horizon,
 16 external EEF values (left/right xyz, xyzw quaternion, gripper), and internal
 32-value padded action representation. RTC does not change the model horizon.
 
